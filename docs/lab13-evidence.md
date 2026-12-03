@@ -4,18 +4,18 @@
 
 До добавления книги запрос `/api/books?author=Arafat-check-01` вернул пустой список `[]`.
 
-![До добавления книги](images/lab13-cache-before.webp)
+![До добавления книги](images/lab13-cache-before.webp.png)
 
 После добавления книги тот же запрос вернул `Cache Test` с ID 7.
 
-![После добавления книги](images/lab13-cache-after.webp)
+![После добавления книги](images/lab13-cache-after.webp.png)
 
 ### Проверка кэша через Actuator
 
 Эндпоинт `GET /actuator/caches` показывает кэш `catalogueSearch`.
 В поле `target` указан класс Caffeine.
 
-![Кэш catalogueSearch в Spring Boot Actuator](images/lab13-actuator-caches.webp)
+![Кэш catalogueSearch в Spring Boot Actuator](images/lab13-actuator-caches.webp.png)
 
 ### Синхронное и асинхронное обновление поискового индекса
 
@@ -28,9 +28,9 @@
 | До @Async, книга ID 9 | 2,02 с | 2,002 с | http-nio-8080-exec-8 |
 | После @Async, книга ID 10 | 89,71 мс | 2,014 с | async-1 |
 
-![До включения Async](images/lab13-index-sync.webp)
+![До включения Async](images/lab13-index-sync.webp.png)
 
-![После включения Async](images/lab13-index-async.webp)
+![После включения Async](images/lab13-index-async.webp.png)
 
 Вывод: индексация не стала быстрее. После включения @Async она выполняется
 в отдельном потоке, поэтому браузер получает ответ, не дожидаясь её завершения.
@@ -42,7 +42,7 @@
 Вызов this.rebuildIndex(...) обошёл прокси Spring, поэтому @Async
 не переключил выполнение на фоновый поток.
 
-![Время POST при вызове через this](images/lab13-index-self.webp)
+![Время POST при вызове через this](images/lab13-index-self.webp.png)
 
 ### Автоматический прогрев кэша
 
