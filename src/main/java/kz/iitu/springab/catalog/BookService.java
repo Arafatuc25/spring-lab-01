@@ -1,5 +1,7 @@
 package kz.iitu.springab.catalog;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -14,9 +16,11 @@ import java.util.Optional;
 public class BookService {
 
     private final BookRepository repository;
+    private final ApplicationEventPublisher events;
 
-    public BookService(BookRepository repository) {
+    public BookService(BookRepository repository, ApplicationEventPublisher events) {
         this.repository = repository;
+        this.events = events;
     }
 
     public List<Book> findAll(String author) {
@@ -48,18 +52,22 @@ public class BookService {
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
+    @CacheEvict(cacheNames = "catalogueSearch", allEntries = true)
     public Book create(Book book) {
         String username = SecurityContextHolder.getContext()
                 .getAuthentication()
                 .getName();
 
-        return repository.save(new Book(
+        Book saved = repository.save(new Book(
                 null,
                 book.title(),
                 book.author(),
                 book.year(),
                 username
         ));
+
+        events.publishEvent(new SearchIndexService.BookChanged(saved.id()));
+        return saved;
     }
 
     @Transactional
@@ -67,6 +75,7 @@ public class BookService {
             "hasRole('ADMIN') or "
                     + "@bookSecurity.isOwner(#p0, authentication.name)"
     )
+    @CacheEvict(cacheNames = "catalogueSearch", allEntries = true)
     public Optional<Book> replace(long id, Book book) {
         if (repository.findById(id).isEmpty()) {
             return Optional.empty();
@@ -82,6 +91,7 @@ public class BookService {
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
+    @CacheEvict(cacheNames = "catalogueSearch", allEntries = true)
     public boolean delete(long id) {
         return repository.deleteById(id);
     }

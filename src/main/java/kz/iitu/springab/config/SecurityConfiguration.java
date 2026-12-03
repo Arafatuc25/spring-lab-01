@@ -22,10 +22,16 @@ public class SecurityConfiguration {
                         .requestMatchers("/", "/login", "/css/**")
                         .permitAll()
 
-                        // REST API: создание книги и чтение по числовому ID
+                        // REST API: создание книги — только для администратора
                         .requestMatchers(HttpMethod.POST, "/api/books")
                         .hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/books/{id:[0-9]+}")
+
+                        // REST API: список книг, поиск по автору и чтение по ID
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/books",
+                                "/api/books/{id:[0-9]+}"
+                        )
                         .hasAnyRole("USER", "ADMIN")
 
                         // Страницы каталога
@@ -36,8 +42,14 @@ public class SecurityConfiguration {
                         .requestMatchers("/books", "/books/**")
                         .hasRole("ADMIN")
 
+                        // Административные страницы
                         .requestMatchers("/admin", "/admin/**")
                         .hasRole("ADMIN")
+
+                        // Лаба 13: просмотр списка кэшей
+                        .requestMatchers(HttpMethod.GET, "/actuator/caches")
+                        .hasRole("ADMIN")
+
                         .anyRequest()
                         .denyAll()
                 )

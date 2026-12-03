@@ -2,6 +2,7 @@ package kz.iitu.springab.web;
 
 import kz.iitu.springab.catalog.Book;
 import kz.iitu.springab.catalog.BookService;
+import kz.iitu.springab.catalog.CatalogueService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,9 +26,11 @@ import java.util.Map;
 public class BookRestController {
 
     private final BookService service;
+    private final CatalogueService catalogueService;
 
-    public BookRestController(BookService service) {
+    public BookRestController(BookService service, CatalogueService catalogueService) {
         this.service = service;
+        this.catalogueService = catalogueService;
     }
 
     @GetMapping
@@ -35,7 +38,7 @@ public class BookRestController {
             @RequestParam(required = false) String author,
             @RequestParam(defaultValue = "10") int limit) {
 
-        return service.findAll(author)
+        return catalogueService.search(author)
                 .stream()
                 .limit(limit)
                 .toList();

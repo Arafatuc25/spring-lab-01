@@ -2,6 +2,7 @@ package kz.iitu.springab.web;
 
 import kz.iitu.springab.catalog.Book;
 import kz.iitu.springab.catalog.BookService;
+import kz.iitu.springab.catalog.CatalogueService;
 import kz.iitu.springab.config.SecurityConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,9 @@ class BookControllerTest {
     @MockitoBean
     private BookService service;
 
+    @MockitoBean
+    private CatalogueService catalogueService;
+
     @Test
     @WithMockUser(username = "user", roles = "USER")
     void returnsBookAsJsonWhenIdExists() throws Exception {
@@ -67,16 +71,37 @@ class BookControllerTest {
     @Test
     @WithMockUser(username = "admin", roles = "ADMIN")
     void rejectsBookWithBlankTitle() throws Exception {
+        String json = """
+                {
+                  "title": "   ",
+                  "author": "Joshua Bloch",
+                  "year": 2018
+                }
+                """;
+
         mvc.perform(post("/api/books")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "title": "   ",
-                                  "author": "Joshua Bloch",
-                                  "year": 2018
-                                }
-                                """))
+                        .content(json))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void rejectsBookWithMissingTitle() throws Exception {
+        String json = """
+                {
+                  "author": "Joshua Bloch",
+                  "year": 2018
+                }
+                """;
+
+        mvc.perform(post("/api/books")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(service);
@@ -97,9 +122,9 @@ class BookControllerTest {
     @Test
     @WithMockUser(username = "admin", roles = "ADMIN")
     void adminCanCreateBookWithValidCsrf() throws Exception {
-        Book submitted = new Book(null, "Effective Java", "Joshua Bloch", 2018);
+        Book request = new Book(null, "Effective Java", "Joshua Bloch", 2018);
         Book saved = new Book(7L, "Effective Java", "Joshua Bloch", 2018, "admin");
-        when(service.create(submitted)).thenReturn(saved);
+        when(service.create(request)).thenReturn(saved);
 
         mvc.perform(post("/api/books")
                         .with(csrf())
@@ -107,22 +132,7 @@ class BookControllerTest {
                         .content(VALID_BOOK_JSON))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/books/7"))
-                .andExpect(jsonPath("$.id").value(7));
-    }
-    @Test
-    @WithMockUser(username = "admin", roles = "ADMIN")
-    void rejectsBookWhenTitleIsMissing() throws Exception {
-        mvc.perform(post("/api/books")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                            {
-                              "author": "Joshua Bloch",
-                              "year": 2018
-                            }
-                            """))
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(service);
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.title").value("Effective Java"));
     }
 }
